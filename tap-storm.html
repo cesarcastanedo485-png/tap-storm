@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tap Storm Meter</title>
+<link rel="icon" href="data:;base64,iVBORw0KGgo="> <!-- stops the 404 -->
+<style>
+  body { margin:0; background:transparent; font-family: 'Arial Black', sans-serif; overflow:hidden; }
+  .widget {
+    width: 380px; 
+    height: 650px; 
+    background: rgba(10,10,30,0.85); 
+    border-radius: 20px;
+    box-shadow: 0 0 30px rgba(255,0,255,0.6); 
+    padding: 20px; 
+    box-sizing: border-box;
+    color: white; 
+    text-align: center; 
+    position: relative; 
+    overflow: hidden;
+  }
+  h1 { font-size: 42px; margin: 0 0 10px; color: #ff00ff; text-shadow: 0 0 20px #ff00ff, 0 0 40px #00ffff; }
+  .prompt { font-size: 28px; margin: 10px 0 20px; animation: pulse 1.5s infinite; text-shadow: 0 0 15px #ff1493; }
+  .heart { animation: beat 0.8s infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+  @keyframes beat { 0%,100% { transform: scale(1); } 50% { transform: scale(1.3); } }
+
+  .meter {
+    width: 80px; height: 290px; margin: 0 auto 15px; background: #1a1a2e;
+    border: 6px solid #00ffff; border-radius: 50px; position: relative; overflow: hidden;
+    box-shadow: 0 0 25px #00ffff;
+  }
+  .progress {
+    position: absolute; bottom: 0; width: 100%; background: linear-gradient(to top, #ff1493, #00ffff);
+    box-shadow: 0 0 30px #ff1493; transition: height 0.6s ease-out;
+  }
+
+  .counter {
+    font-size: 36px; font-weight: bold; margin: 10px 0 40px 0;
+    text-shadow: 0 0 15px #ffffff;
+  }
+  .counter span { color: #00ffff; }
+
+  .floating-heart {
+    position: absolute; font-size: 28px; opacity: 0.9; pointer-events: none;
+    animation: floatUp linear forwards; z-index: 2;
+  }
+  @keyframes floatUp { to { transform: translateY(-700px); opacity: 0; } }
+
+  #controls {
+    position: absolute; bottom: 15px; left: 0; right: 0; background: rgba(0,0,0,0.9);
+    padding: 15px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    font-size: 14px;
+  }
+  button {
+    padding: 10px 16px; font-size: 16px; background: #ff00ff; color: white;
+    border: none; border-radius: 12px; cursor: pointer; box-shadow: 0 0 15px #ff00ff;
+  }
+  button:hover { background: #00ffff; color: #000; }
+  input { width: 80px; padding: 8px; font-size: 16px; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="widget" id="widget">
+  <h1>TAP STORM</h1>
+  <div class="prompt">TAP THE SCREEN! <span class="heart">❤️</span></div>
+  
+  <div class="meter">
+    <div id="progress" class="progress" style="height: 0%;"></div>
+  </div>
+  
+  <div class="counter">
+    <span id="current">0</span> / <span id="goal">10000</span>
+    <div style="font-size:22px; margin-top:5px;" id="percent">0%</div>
+  </div>
+
+  <canvas id="confetti" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:10;"></canvas>
+</div>
+
+<div id="controls">
+  <button onclick="addTaps(10)">+10</button>
+  <button onclick="addTaps(50)">+50</button>
+  <button onclick="addTaps(100)">+100</button>
+  <button onclick="addTaps(500)">+500</button>
+  <button onclick="addTaps(1000)">+1K</button>
+  <button onclick="addTaps(5000)">+5K</button>
+  <button onclick="resetTaps()" style="background:#ff1493;">Reset</button>
+  <button onclick="celebrate()" style="background:#00ff00;">🎉 CELEBRATE</button><br><br>
+  
+  Current: <input id="setCurrent" type="number" value="0" onchange="manualSet()">
+  Goal: <input id="setGoal" type="number" value="10000" onchange="manualSet()">
+</div>
+
+<script>
+console.log("✅ Tap Storm widget loaded successfully! Buttons should work now.");
+
+let currentTaps = 0;
+let goalTaps = 10000;
+
+const widget = document.getElementById('widget');
+const progress = document.getElementById('progress');
+const currentEl = document.getElementById('current');
+const goalEl = document.getElementById('goal');
+const percentEl = document.getElementById('percent');
+const controls = document.getElementById('controls');
+const canvas = document.getElementById('confetti');
+const ctx = canvas.getContext('2d');
+
+const isLive = window.location.search.includes('live');
+if (isLive) {
+  controls.style.display = 'none';
+  widget.style.height = '480px';
+} else {
+  widget.style.height = '650px';
+}
+canvas.width = 380;
+canvas.height = isLive ? 480 : 650;
+
+function updateDisplay() {
+  const percent = Math.min(Math.floor((currentTaps / goalTaps) * 100), 100);
+  progress.style.height = percent + '%';
+  currentEl.textContent = currentTaps.toLocaleString();
+  goalEl.textContent = goalTaps.toLocaleString();
+  percentEl.textContent = percent + '%';
+}
+
+function addTaps(amount) { currentTaps += amount; if (currentTaps > goalTaps) currentTaps = goalTaps; updateDisplay(); }
+function resetTaps() { currentTaps = 0; updateDisplay(); }
+function manualSet() {
+  currentTaps = parseInt(document.getElementById('setCurrent').value) || 0;
+  goalTaps = parseInt(document.getElementById('setGoal').value) || 10000;
+  updateDisplay();
+}
+
+function createHeart() {
+  const heart = document.createElement('div');
+  heart.className = 'floating-heart';
+  heart.textContent = ['❤️','🩷','💗','💖'][Math.floor(Math.random()*4)];
+  heart.style.left = Math.random() * 100 + '%';
+  heart.style.bottom = '-30px';
+  heart.style.animationDuration = (3 + Math.random() * 3) + 's';
+  heart.style.fontSize = (24 + Math.random() * 20) + 'px';
+  widget.appendChild(heart);
+  setTimeout(() => heart.remove(), 8000);
+}
+setInterval(createHeart, 280);
+
+let particles = [];
+const colors = ['#ff00ff', '#00ffff', '#ff1493', '#ffffff', '#00ff00'];
+function createParticle() {
+  return { x: Math.random() * canvas.width, y: Math.random() * canvas.height - canvas.height, size: Math.random() * 12 + 8, speed: Math.random() * 8 + 6, angle: Math.random() * 360, color: colors[Math.floor(Math.random()*colors.length)], rotationSpeed: Math.random() * 0.2 - 0.1 };
+}
+function confettiBurst() {
+  particles = [];
+  for (let i = 0; i < 280; i++) particles.push(createParticle());
+  animateConfetti();
+}
+function animateConfetti() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  let stillAlive = false;
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    p.y += p.speed; p.angle += p.rotationSpeed;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.angle * Math.PI / 180);
+    ctx.fillStyle = p.color; ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size); ctx.restore();
+    if (p.y < canvas.height + 50) stillAlive = true;
+  }
+  if (stillAlive) requestAnimationFrame(animateConfetti);
+}
+function celebrate() { confettiBurst(); for (let i = 0; i < 30; i++) setTimeout(createHeart, i * 30); }
+
+updateDisplay();
+for (let i = 0; i < 12; i++) createHeart();
+</script>
+</body>
+</html>
